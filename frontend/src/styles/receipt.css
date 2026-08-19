@@ -46,9 +46,13 @@
    ========================================================= */
 
 .receipt-app {
+    width: 100%;
     min-height: 100vh;
+
     background: var(--bg);
-    padding: 40px 24px 60px;
+
+    padding: 32px 40px 60px;
+
     font-family: var(--font-body);
 }
 
@@ -58,12 +62,16 @@
    ========================================================= */
 
 .app-topbar {
-    max-width: 760px;
+    width: 100%;
+    max-width: 1400px;
+
     margin: 0 auto 18px;
+
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+
+    gap: 20px;
 }
 
 .app-breadcrumb {
@@ -95,8 +103,24 @@
    ========================================================= */
 
 .application-header {
-    max-width: 760px;
-    margin: 0 auto 26px;
+    width: 100%;
+    max-width: 1400px;
+
+    margin: 0 auto 20px;
+
+    background: #ffffff;
+
+    border: 2px solid #374151;
+    border-radius: 14px;
+
+    padding: 18px 20px 20px;
+
+    
+    box-sizing: border-box;
+
+    box-shadow:
+        0 3px 10px rgba(0, 0, 0, 0.08),
+        0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .application-brand {
@@ -144,9 +168,12 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
+
     gap: 20px;
+
     padding-top: 20px;
-    border-top: 1px solid var(--line);
+
+    border-top: 1px solid #c5cbd3;
 }
 
 .application-title h2 {
@@ -192,19 +219,33 @@
 
 .receipt-entry-container {
     width: 100%;
-    max-width: 760px;
+    max-width: 1400px;
+
     margin: 0 auto;
+
     display: flex;
     flex-direction: column;
+
     gap: 18px;
 }
 
 .receipt-form-section {
-    background: var(--surface);
+    width: 100%;
+
+    background: #ffffff;
+
     padding: 8px 36px 32px;
+
+    /* DARK, CLEAR OUTER BORDER */
+    border: 2px solid #4b5563;
     border-radius: 14px;
-    border: 1px solid var(--line);
-    box-shadow: 0 1px 2px rgba(16, 18, 21, 0.03);
+
+    /* Stronger separation from page background */
+    box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.10),
+        0 1px 3px rgba(0, 0, 0, 0.08);
+
+    overflow: hidden;
 }
 
 .form-header {
@@ -212,8 +253,11 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
+
     padding: 26px 0 20px;
-    border-bottom: 1px solid var(--line);
+
+    border-bottom: 2px solid #374151;
+
     margin-bottom: 4px;
 }
 
@@ -327,7 +371,7 @@
 .form-field select {
     width: 100%;
     padding: 11px 13px;
-    border: 1px solid var(--line);
+    border: 1px solid #aeb4bc;
     border-radius: 8px;
     outline: none;
     background: var(--surface);
@@ -354,7 +398,7 @@
 
 .form-field input:hover,
 .form-field select:hover {
-    border-color: #c9cdd3;
+    border-color: #9aa1aa;
 }
 
 .form-field input:focus,
@@ -472,15 +516,26 @@
    ========================================================= */
 
 .summary-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
+    width: 100%;
+    box-sizing: border-box;
+
+    background: #ffffff;
+
+    border: 2px solid #374151;
     border-radius: 14px;
+
     padding: 16px 20px;
+
     display: flex;
     align-items: center;
     justify-content: space-between;
+
     gap: 16px;
     flex-wrap: wrap;
+
+    box-shadow:
+        0 3px 10px rgba(0, 0, 0, 0.08),
+        0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .summary-eyebrow {
@@ -638,7 +693,7 @@
 .receipt-action-button {
     min-width: 150px;
     padding: 11px 18px;
-    border: none;
+    border: 1px solid #aeb4bc;
     border-radius: 7px;
     cursor: pointer;
     font-size: 14px;
@@ -2633,6 +2688,7 @@
 
 .unpaid-report-list-item:hover {
     background: #f7f7f7;
+    border-color: #8f969f;
 }
 
 
@@ -2665,7 +2721,7 @@
 
 .unpaid-report-status-text {
     padding: 20px;
-
+    border: 1px solid #b3b8bf;
     margin: 0;
 
     font-family: Arial, sans-serif;
@@ -3737,8 +3793,7 @@
 
     background: #ffffff;
 
-    border:
-        1px solid #dcdfe2;
+    border: 1px solid #aeb4bc;
 
     border-radius: 8px;
 
@@ -3795,8 +3850,7 @@
 
     background: #ffffff;
 
-    border-bottom:
-        1px solid #e6e8ea;
+    border-bottom: 1px solid #aeb4bc;
 
     box-sizing: border-box;
 }
@@ -3907,7 +3961,7 @@
 
     background: #ffffff;
 
-    border: 0;
+    border: 1px solid #b3b8bf;
 
     border-bottom:
         1px solid #eceeef;
@@ -4057,9 +4111,9 @@
 
 .unpaid-report-list-item--active
 .unpaid-report-period-chip {
-    background: #ffffff;
+    background: #b3b8bf;
 
-    border-color: #d2d5d8;
+    border-color: #aeb4bc; 
 }
 
 
@@ -4082,6 +4136,8 @@
     line-height: 1.5;
 
     color: #777d83;
+
+    border: 1px solid #b3b8bf;
 
     text-align: center;
 }
@@ -4133,7 +4189,7 @@
     background: #ffffff;
 
     border:
-        1px solid #dcdfe2;
+        1px solid #aeb4bc;
 
     border-radius: 8px;
 
@@ -4190,9 +4246,7 @@
         0 30px 0 10px;
 
     background: #ffffff;
-
-    border:
-        1px solid #cfd3d7;
+    border: 1px solid #aeb4bc;
 
     border-radius: 5px;
 
@@ -4214,7 +4268,7 @@
 }
 
 .unpaid-report-year-selector select:hover {
-    border-color: #b8bdc2;
+    border-color: #8f969f;
 }
 
 .unpaid-report-year-selector select:focus {
@@ -4372,12 +4426,23 @@
 @media (min-width: 1450px) {
 
     .unpaid-report-page {
-        --sidebar-width: 325px;
-        --layout-gap: 26px;
+        width: 100%;
+        max-width: 1800px;
+        margin: 0 auto;
+        padding: 0 24px;
+        box-sizing: border-box;
     }
 
     .unpaid-report-layout {
-        padding-top: 22px;
+        width: 100%;
+        max-width: none;
+
+        display: grid;
+        grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+
+        gap: 28px;
+
+        box-sizing: border-box;
     }
 }
 
@@ -4582,9 +4647,8 @@
 
     .unpaid-report-year-selector {
         width: 100%;
-
-        flex:
-            0 0 auto;
+        border: 1px solid #b3b8bf;
+        flex: 0 0 auto;
     }
 
     .unpaid-report-actions .receipt-action-button {
@@ -4979,9 +5043,207 @@
 
 }
 /* =========================================================
-   PRINT — UNPAID REPORT ONLY
+   FINAL — UNPAID REPORT OUTER WORKSPACE
+   DO NOT CHANGE THE A4 REPORT ITSELF
    ========================================================= */
 
+@media screen and (min-width: 1201px) {
+
+    .unpaid-report-page {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 100vh;
+
+        padding: 0 24px 40px !important;
+
+        box-sizing: border-box;
+    }
+
+
+    .unpaid-report-layout {
+        width: 100% !important;
+        max-width: none !important;
+
+        margin: 0 !important;
+        padding: 24px 0 40px !important;
+
+        display: grid !important;
+
+        /*
+           Left = customer list
+           Right = everything else
+        */
+        grid-template-columns:
+            clamp(300px, 23vw, 380px)
+            minmax(0, 1fr) !important;
+
+        gap: clamp(20px, 2vw, 32px) !important;
+
+        align-items: start !important;
+
+        box-sizing: border-box;
+    }
+
+
+    .unpaid-report-list {
+        width: 100% !important;
+        min-width: 0 !important;
+
+        height: calc(100vh - 150px) !important;
+        max-height: calc(100vh - 150px) !important;
+
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+
+        box-sizing: border-box;
+    }
+
+
+    .unpaid-report-preview-column {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+
+        box-sizing: border-box;
+    }
+
+
+    .unpaid-report-actions {
+        width: 100% !important;
+        min-width: 0 !important;
+
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+
+        flex-wrap: wrap !important;
+
+        gap: 10px !important;
+
+        margin-bottom: 18px !important;
+
+        box-sizing: border-box;
+    }
+
+
+    .unpaid-report-year-selector {
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+
+    .unpaid-report-canvas {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+
+        display: flex !important;
+        align-items: flex-start !important;
+        justify-content: center !important;
+
+        overflow-x: auto !important;
+        overflow-y: visible !important;
+
+        box-sizing: border-box;
+    }
+
+
+    /*
+       IMPORTANT:
+       The actual A4 report stays exactly
+       794 × 1123px.
+    */
+
+    .unpaid-letter {
+        width: 794px !important;
+        min-width: 794px !important;
+        max-width: 794px !important;
+
+        height: 1123px !important;
+
+        flex: 0 0 794px !important;
+
+        margin: 0 auto !important;
+
+        box-sizing: border-box;
+    }
+}
+
+
+/* =========================================================
+   LAPTOP
+   ========================================================= */
+
+@media screen and (min-width: 951px) and (max-width: 1200px) {
+
+    .unpaid-report-page {
+        width: 100% !important;
+        max-width: none !important;
+
+        padding: 0 18px 30px !important;
+
+        box-sizing: border-box;
+    }
+
+
+    .unpaid-report-layout {
+        width: 100% !important;
+        max-width: none !important;
+
+        display: grid !important;
+
+        grid-template-columns:
+            285px
+            minmax(0, 1fr) !important;
+
+        gap: 20px !important;
+
+        padding: 20px 0 30px !important;
+
+        box-sizing: border-box;
+    }
+
+
+    .unpaid-report-list {
+        width: 100% !important;
+        min-width: 0 !important;
+
+        max-height: calc(100vh - 150px) !important;
+
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+    }
+
+
+    .unpaid-report-preview-column {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+
+    .unpaid-report-canvas {
+        width: 100% !important;
+        min-width: 0 !important;
+
+        display: flex !important;
+
+        justify-content: center !important;
+
+        overflow-x: auto !important;
+    }
+
+
+    .unpaid-letter {
+        width: 794px !important;
+        min-width: 794px !important;
+        max-width: 794px !important;
+
+        height: 1123px !important;
+
+        flex: 0 0 794px !important;
+    }
+}
+   
 @media print {
 
     /* -----------------------------------------------------
