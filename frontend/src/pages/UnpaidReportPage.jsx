@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import UnpaidReceiptReport from "../components/UnpaidReceiptReport";
 import "../styles/receipt.css";
 
 
+
 // --------------------------------------------------
-// Format date for unpaid receipt list
+// Format date
 // --------------------------------------------------
 
 function formatListDate(dateValue) {
@@ -27,8 +28,9 @@ function formatListDate(dateValue) {
 }
 
 
+
 // --------------------------------------------------
-// Format amount for unpaid receipt list
+// Format amount
 // --------------------------------------------------
 
 function formatListAmount(amount) {
@@ -45,6 +47,21 @@ function formatListAmount(amount) {
 }
 
 
+
+// --------------------------------------------------
+// Normalize customer name
+// --------------------------------------------------
+
+function normalizeName(name) {
+
+    return (name || "")
+        .trim()
+        .toLowerCase();
+
+}
+
+
+
 // --------------------------------------------------
 // Unpaid Report Page
 // --------------------------------------------------
@@ -53,13 +70,136 @@ function UnpaidReportPage({ onBackToReceipts }) {
 
     const [receipts, setReceipts] = useState([]);
 
-    const [selectedId, setSelectedId] = useState(null);
+    // Customer key currently selected in sidebar
+    const [selectedCustomerKey, setSelectedCustomerKey] = useState(null);
+
+    // Specific ReceiptId/year selected for payment
+    const [selectedPaymentReceiptId, setSelectedPaymentReceiptId] =
+        useState(null);
 
     const [isLoading, setIsLoading] = useState(true);
 
     const [errorMessage, setErrorMessage] = useState("");
 
     const [isUpdating, setIsUpdating] = useState(false);
+
+
+
+    // ==================================================
+    // GROUP RECEIPTS BY CUSTOMER
+    // ==================================================
+
+    const customerGroups = useMemo(() => {
+
+        const groups = new Map();
+
+        receipts.forEach((receipt) => {
+
+            const key =
+                normalizeName(receipt.CustomerName) ||
+                `customer-${receipt.ReceiptId}`;
+
+            if (!groups.has(key)) {
+
+                groups.set(key, {
+                    key,
+                    customerName:
+                        receipt.CustomerName?.trim() ||
+                        "Unnamed customer",
+                    receipts: []
+                });
+
+            }
+
+            groups
+                .get(key)
+                .receipts
+                .push(receipt);
+
+        });
+
+
+        return Array.from(groups.values())
+            .map((group) => {
+
+                const sortedReceipts =
+                    [...group.receipts].sort((a, b) => {
+
+                        const dateA =
+                            new Date(
+                                a.ReceiptDate || 0
+                            ).getTime();
+
+                        const dateB =
+                            new Date(
+                                b.ReceiptDate || 0
+                            ).getTime();
+
+                        return dateA - dateB;
+
+                    });
+
+
+                const total =
+                    sortedReceipts.reduce(
+                        (sum, receipt) =>
+                            sum +
+                            (Number(receipt.Amount) || 0),
+                        0
+                    );
+
+
+                return {
+                    ...group,
+                    receipts: sortedReceipts,
+                    total
+                };
+
+            })
+            .sort((a, b) =>
+                a.customerName.localeCompare(
+                    b.customerName
+                )
+            );
+
+    }, [receipts]);
+
+
+
+    // ==================================================
+    // CURRENT CUSTOMER
+    // ==================================================
+
+    const selectedCustomer =
+        customerGroups.find(
+            (group) =>
+                group.key === selectedCustomerKey
+        ) || null;
+
+
+
+    // ==================================================
+    // CUSTOMER DUES
+    // ==================================================
+
+    const customerDues =
+        selectedCustomer
+            ? selectedCustomer.receipts
+            : [];
+
+
+
+    // ==================================================
+    // RECEIPT SELECTED FOR PAYMENT
+    // ==================================================
+
+    const selectedPaymentReceipt =
+        selectedCustomer?.receipts.find(
+            (receipt) =>
+                receipt.ReceiptId ===
+                selectedPaymentReceiptId
+        ) || null;
+
 
 
     // ==================================================
@@ -77,12 +217,9 @@ function UnpaidReportPage({ onBackToReceipts }) {
                 "http://localhost:5000/api/receipts/unpaid"
             );
 
-            const result = await response.json();
+            const result =
+                await response.json();
 
-            console.log(
-                "Unpaid receipts response:",
-                result
-            );
 
             if (!response.ok) {
 
@@ -103,27 +240,45 @@ function UnpaidReportPage({ onBackToReceipts }) {
             setReceipts(unpaidReceipts);
 
 
-            // Keep currently selected receipt if it
-            // still exists. Otherwise select first.
-            setSelectedId((previousId) => {
+            // --------------------------------------------------
+            // Keep selected customer if still available
+            // --------------------------------------------------
 
-                const exists =
-                    unpaidReceipts.some(
-                        (receipt) =>
-                            receipt.ReceiptId === previousId
-                    );
+            setSelectedCustomerKey(
+                (previousCustomerKey) => {
+
+                    const exists =
+                        unpaidReceipts.some(
+                            (receipt) =>
+                                normalizeName(
+                                    receipt.CustomerName
+                                ) ===
+                                previousCustomerKey
+                        );
 
 
-                if (exists) {
-                    return previousId;
+                    if (exists) {
+                        return previousCustomerKey;
+                    }
+
+
+                    if (
+                        unpaidReceipts.length >
+                        0
+                    ) {
+
+                        return normalizeName(
+                            unpaidReceipts[0].CustomerName
+                        ) ||
+                            `customer-${unpaidReceipts[0].ReceiptId}`;
+
+                    }
+
+
+                    return null;
+
                 }
-
-
-                return unpaidReceipts.length > 0
-                    ? unpaidReceipts[0].ReceiptId
-                    : null;
-
-            });
+            );
 
         } catch (error) {
 
@@ -141,7 +296,9 @@ function UnpaidReportPage({ onBackToReceipts }) {
 
             setReceipts([]);
 
-            setSelectedId(null);
+            setSelectedCustomerKey(null);
+
+            setSelectedPaymentReceiptId(null);
 
         } finally {
 
@@ -152,6 +309,7 @@ function UnpaidReportPage({ onBackToReceipts }) {
     };
 
 
+
     useEffect(() => {
 
         loadUnpaidReceipts();
@@ -159,13 +317,59 @@ function UnpaidReportPage({ onBackToReceipts }) {
     }, []);
 
 
+
     // ==================================================
-    // MARK RECEIPT AS PAID
+    // WHEN CUSTOMER CHANGES
+    //
+    // Automatically select the latest year for
+    // the payment-status dropdown.
+    // ==================================================
+
+    useEffect(() => {
+
+        if (!selectedCustomer) {
+
+            setSelectedPaymentReceiptId(null);
+
+            return;
+
+        }
+
+
+        const latestReceipt =
+            selectedCustomer.receipts[
+                selectedCustomer.receipts.length - 1
+            ];
+
+
+        setSelectedPaymentReceiptId(
+            latestReceipt?.ReceiptId || null
+        );
+
+    }, [selectedCustomerKey]);
+
+
+
+    // ==================================================
+    // MARK SELECTED YEAR AS PAID
     // ==================================================
 
     const handleMarkAsPaid = async () => {
 
-        if (!selectedId) {
+        if (!selectedPaymentReceiptId) {
+            return;
+        }
+
+
+        const receiptToMark =
+            receipts.find(
+                (receipt) =>
+                    receipt.ReceiptId ===
+                    selectedPaymentReceiptId
+            );
+
+
+        if (!receiptToMark) {
             return;
         }
 
@@ -176,12 +380,13 @@ function UnpaidReportPage({ onBackToReceipts }) {
         try {
 
             const response = await fetch(
-                `http://localhost:5000/api/receipts/${selectedId}/payment-status`,
+                `http://localhost:5000/api/receipts/${selectedPaymentReceiptId}/payment-status`,
                 {
                     method: "PATCH",
 
                     headers: {
-                        "Content-Type": "application/json"
+                        "Content-Type":
+                            "application/json"
                     },
 
                     body: JSON.stringify({
@@ -191,7 +396,8 @@ function UnpaidReportPage({ onBackToReceipts }) {
             );
 
 
-            const result = await response.json();
+            const result =
+                await response.json();
 
 
             if (!response.ok) {
@@ -206,11 +412,22 @@ function UnpaidReportPage({ onBackToReceipts }) {
             }
 
 
-            // Reload unpaid list.
-            // The paid receipt will automatically
-            // disappear because backend returns only
-            // PaymentStatus = 'Unpaid'.
-            await loadUnpaidReceipts();
+            // --------------------------------------------------
+            // Remove ONLY the receipt/year that was marked Paid.
+            //
+            // Other years of the same customer remain untouched.
+            // --------------------------------------------------
+
+            setReceipts((previousReceipts) =>
+                previousReceipts.filter(
+                    (receipt) =>
+                        receipt.ReceiptId !==
+                        selectedPaymentReceiptId
+                )
+            );
+
+
+            setSelectedPaymentReceiptId(null);
 
         } catch (error) {
 
@@ -233,6 +450,7 @@ function UnpaidReportPage({ onBackToReceipts }) {
     };
 
 
+
     // ==================================================
     // PRINT REPORT
     // ==================================================
@@ -243,51 +461,6 @@ function UnpaidReportPage({ onBackToReceipts }) {
 
     };
 
-
-    // ==================================================
-    // CURRENT SELECTED RECEIPT
-    // ==================================================
-
-    const selectedReceipt =
-        receipts.find(
-            (receipt) =>
-                receipt.ReceiptId === selectedId
-        ) || null;
-
-
-    // ==================================================
-    // ALL UNPAID DUES FOR THE SAME CUSTOMER
-    //
-    // A customer can have more than one unpaid year
-    // (e.g. 2023-24 AND 2024-25 both still pending). The
-    // report needs every one of those rows, not just the
-    // single receipt that happened to be clicked in the
-    // list — so we match all unpaid receipts sharing the
-    // same customer name and hand the whole group to the
-    // report component. Sorted oldest → newest so the
-    // table reads chronologically.
-    // ==================================================
-
-    const normalizeName = (name) =>
-        (name || "").trim().toLowerCase();
-
-    const customerDues =
-        selectedReceipt
-            ? receipts
-                .filter(
-                    (receipt) =>
-                        normalizeName(receipt.CustomerName) ===
-                        normalizeName(selectedReceipt.CustomerName)
-                )
-                .sort((a, b) => {
-
-                    const dateA = new Date(a.ReceiptDate || 0).getTime();
-                    const dateB = new Date(b.ReceiptDate || 0).getTime();
-
-                    return dateA - dateB;
-
-                })
-            : [];
 
 
     // ==================================================
@@ -333,15 +506,16 @@ function UnpaidReportPage({ onBackToReceipts }) {
             </div>
 
 
+
             {/* ==========================================
-                MAIN REPORT AREA
+                MAIN LAYOUT
             ========================================== */}
 
             <div className="unpaid-report-layout">
 
 
                 {/* ======================================
-                    LEFT — UNPAID RECEIPTS
+                    LEFT — CUSTOMER LIST
                 ====================================== */}
 
                 <aside className="unpaid-report-list">
@@ -349,16 +523,25 @@ function UnpaidReportPage({ onBackToReceipts }) {
 
                     <div className="unpaid-report-list-header">
 
-                        <h2>
-                            Unpaid receipts
-                        </h2>
+                        <div>
+
+                            <h2>
+                                Unpaid customers
+                            </h2>
+
+                            <p className="unpaid-report-list-subtitle">
+                                Select a customer to view all dues
+                            </p>
+
+                        </div>
 
 
                         <span className="unpaid-report-count">
-                            {receipts.length}
+                            {customerGroups.length}
                         </span>
 
                     </div>
+
 
 
                     {/* Loading */}
@@ -372,22 +555,25 @@ function UnpaidReportPage({ onBackToReceipts }) {
                     )}
 
 
+
                     {/* Error */}
 
-                    {!isLoading && errorMessage && (
+                    {!isLoading &&
+                        errorMessage && (
 
-                        <p className="unpaid-report-status-text unpaid-report-status-text--error">
-                            {errorMessage}
-                        </p>
+                            <p className="unpaid-report-status-text unpaid-report-status-text--error">
+                                {errorMessage}
+                            </p>
 
-                    )}
+                        )}
 
 
-                    {/* No receipts */}
+
+                    {/* Empty */}
 
                     {!isLoading &&
                         !errorMessage &&
-                        receipts.length === 0 && (
+                        customerGroups.length === 0 && (
 
                             <p className="unpaid-report-status-text">
 
@@ -399,68 +585,103 @@ function UnpaidReportPage({ onBackToReceipts }) {
                         )}
 
 
-                    {/* Receipt list */}
+
+                    {/* ==================================
+                        CUSTOMER LIST
+                    ================================== */}
 
                     {!isLoading &&
                         !errorMessage &&
-                        receipts.length > 0 && (
+                        customerGroups.length > 0 && (
 
                             <ul className="unpaid-report-list-items">
 
-                                {receipts.map((receipt) => (
+                                {customerGroups.map(
+                                    (customer) => {
 
-                                    <li
-                                        key={receipt.ReceiptId}
-                                    >
-
-                                        <button
-                                            type="button"
-                                            className={
-                                                `unpaid-report-list-item ${
-                                                    receipt.ReceiptId === selectedId
-                                                        ? "unpaid-report-list-item--active"
-                                                        : ""
-                                                }`
-                                            }
-                                            onClick={() =>
-                                                setSelectedId(
-                                                    receipt.ReceiptId
-                                                )
-                                            }
-                                        >
-
-                                            <span className="unpaid-report-list-item-name">
-
-                                                {receipt.CustomerName?.trim() ||
-                                                    "Unnamed customer"}
-
-                                            </span>
+                                        const isActive =
+                                            customer.key ===
+                                            selectedCustomerKey;
 
 
-                                            <span className="unpaid-report-list-item-meta">
+                                        return (
 
-                                                ND
-                                                {receipt.ReceiptNo}
+                                            <li
+                                                key={
+                                                    customer.key
+                                                }
+                                            >
 
-                                                {" · "}
+                                                <button
+                                                    type="button"
+                                                    className={
+                                                        `unpaid-report-list-item ${
+                                                            isActive
+                                                                ? "unpaid-report-list-item--active"
+                                                                : ""
+                                                        }`
+                                                    }
+                                                    onClick={() => {
 
-                                                {formatListDate(
-                                                    receipt.ReceiptDate
-                                                )}
+                                                        setSelectedCustomerKey(
+                                                            customer.key
+                                                        );
 
-                                                {" · "}
+                                                    }}
+                                                >
 
-                                                {formatListAmount(
-                                                    receipt.Amount
-                                                )}
+                                                    <span className="unpaid-report-list-item-name">
 
-                                            </span>
+                                                        {
+                                                            customer.customerName
+                                                        }
 
-                                        </button>
+                                                    </span>
 
-                                    </li>
 
-                                ))}
+                                                    <span className="unpaid-report-list-item-meta">
+
+                                                        {customer.receipts.length === 1
+                                                            ? `${customer.receipts[0].Period || "—"} · ${formatListAmount(customer.total)}`
+                                                            : `${customer.receipts.length} years · ${formatListAmount(customer.total)}`
+                                                        }
+
+                                                    </span>
+
+
+                                                    {customer.receipts.length >
+                                                        1 && (
+
+                                                        <span className="unpaid-report-periods">
+
+                                                            {customer.receipts.map(
+                                                                (receipt) => (
+
+                                                                    <span
+                                                                        key={
+                                                                            receipt.ReceiptId
+                                                                        }
+                                                                        className="unpaid-report-period-chip"
+                                                                    >
+                                                                        {receipt.Period ||
+                                                                            "—"}
+                                                                    </span>
+
+                                                                )
+                                                            )}
+
+                                                        </span>
+
+                                                    )}
+
+                                                </button>
+
+                                            </li>
+
+                                        );
+
+                                    }
+                                )}
 
                             </ul>
 
@@ -469,20 +690,78 @@ function UnpaidReportPage({ onBackToReceipts }) {
                 </aside>
 
 
+
                 {/* ======================================
-                    RIGHT — REPORT PREVIEW
+                    RIGHT — REPORT
                 ====================================== */}
 
                 <div className="unpaid-report-preview-column">
 
 
                     {/* ==================================
-                        ACTION BUTTONS
+                        ACTION BAR
                     ================================== */}
 
-                    {selectedReceipt && (
+                    {selectedCustomer && (
 
                         <div className="unpaid-report-actions">
+
+
+                            <div className="unpaid-report-year-selector">
+
+                                <label
+                                    htmlFor="payment-year"
+                                >
+                                    Select year to mark as paid
+                                </label>
+
+
+                                <select
+                                    id="payment-year"
+                                    value={
+                                        selectedPaymentReceiptId ||
+                                        ""
+                                    }
+                                    onChange={(event) =>
+                                        setSelectedPaymentReceiptId(
+                                            Number(
+                                                event.target.value
+                                            )
+                                        )
+                                    }
+                                >
+
+                                    {selectedCustomer.receipts.map(
+                                        (receipt) => (
+
+                                            <option
+                                                key={
+                                                    receipt.ReceiptId
+                                                }
+                                                value={
+                                                    receipt.ReceiptId
+                                                }
+                                            >
+
+                                                {receipt.Period ||
+                                                    "Year not specified"}
+
+                                                {" · "}
+
+                                                {formatListAmount(
+                                                    receipt.Amount
+                                                )}
+
+                                            </option>
+
+                                        )
+                                    )}
+
+                                </select>
+
+                            </div>
+
+
 
                             <button
                                 type="button"
@@ -493,16 +772,24 @@ function UnpaidReportPage({ onBackToReceipts }) {
                             </button>
 
 
+
                             <button
                                 type="button"
                                 className="receipt-action-button mark-paid-button"
-                                onClick={handleMarkAsPaid}
-                                disabled={isUpdating}
+                                onClick={
+                                    handleMarkAsPaid
+                                }
+                                disabled={
+                                    isUpdating ||
+                                    !selectedPaymentReceiptId
+                                }
                             >
 
                                 {isUpdating
                                     ? "Updating…"
-                                    : "✓ Mark as paid"
+                                    : selectedPaymentReceipt
+                                        ? `✓ Mark ${selectedPaymentReceipt.Period || "year"} as paid`
+                                        : "✓ Mark as paid"
                                 }
 
                             </button>
@@ -512,17 +799,24 @@ function UnpaidReportPage({ onBackToReceipts }) {
                     )}
 
 
+
                     {/* ==================================
-                        ACTUAL REPORT
+                        REPORT CANVAS
                     ================================== */}
 
                     <div className="unpaid-report-canvas">
 
-                        {selectedReceipt ? (
+                        {selectedCustomer ? (
 
                             <UnpaidReceiptReport
-                                receipt={selectedReceipt}
-                                customerDues={customerDues}
+                                receipt={
+                                    selectedCustomer.receipts[
+                                        selectedCustomer.receipts.length - 1
+                                    ]
+                                }
+                                customerDues={
+                                    customerDues
+                                }
                             />
 
                         ) : (
@@ -533,7 +827,7 @@ function UnpaidReportPage({ onBackToReceipts }) {
                                     ? "Loading unpaid report..."
                                     : errorMessage
                                         ? errorMessage
-                                        : "No receipt selected."
+                                        : "No customer selected."
                                 }
 
                             </div>

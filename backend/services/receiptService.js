@@ -37,17 +37,6 @@ async function createReceipt(receiptData) {
     // --------------------------------------------------
     // Safe fallbacks so blank/manual receipts never
     // crash the SQL insert.
-    //
-    // - Amount: empty string/undefined -> null
-    //   (sql.Decimal cannot accept "")
-    // - ReceiptDate: empty -> today's date
-    //   (ReceiptDate is required by the table schema,
-    //   but the frontend already defaults this to
-    //   today, so this is just a safety net)
-    // - CustomerName: empty -> "" (NVarChar accepts
-    //   empty string fine)
-    // - PaymentMode: empty -> "" (NVarChar accepts
-    //   empty string fine)
     // --------------------------------------------------
 
     const safeAmount =
@@ -69,6 +58,50 @@ async function createReceipt(receiptData) {
 
     const safePaymentStatus =
         receiptData.paymentStatus === "Paid" ? "Paid" : "Unpaid";
+
+    const safePeriod =
+        receiptData.period?.trim() || "";
+
+
+    // --------------------------------------------------
+    // Duplicate-prevention: if this exact customer already
+    // has an UNPAID receipt for the same period (e.g.
+    // "2024-25"), update that existing record instead of
+    // inserting a brand new row. Without this, generating
+    // a receipt for the same customer + year twice created
+    // two separate rows, which then both showed up as
+    // separate entries in the Unpaid Receipt Report for
+    // what should have been a single year's dues.
+    //
+    // Matching is scoped to PaymentStatus = 'Unpaid' only,
+    // so an already-Paid receipt for that same customer +
+    // period is left alone and a fresh Unpaid one can still
+    // be created for a new billing cycle.
+    // --------------------------------------------------
+
+    if (safeCustomerName && safePeriod) {
+
+        const existingMatch = await pool
+            .request()
+            .input("CustomerName", sql.NVarChar(200), safeCustomerName)
+            .input("Period", sql.NVarChar(50), safePeriod)
+            .query(`
+                SELECT TOP 1 ReceiptId
+                FROM Receipts
+                WHERE PaymentStatus = 'Unpaid'
+                  AND LTRIM(RTRIM(CustomerName)) = LTRIM(RTRIM(@CustomerName))
+                  AND LTRIM(RTRIM(Period)) = LTRIM(RTRIM(@Period))
+                ORDER BY ReceiptId DESC
+            `);
+
+        if (existingMatch.recordset.length > 0) {
+
+            const existingReceiptId =
+                existingMatch.recordset[0].ReceiptId;
+
+            return await updateReceipt(existingReceiptId, receiptData);
+        }
+    }
 
 
     const result = await pool
@@ -98,7 +131,6 @@ async function createReceipt(receiptData) {
             safePaymentMode
         )
 
-        // Optional fields → Empty string instead of NULL
         .input(
             "ChequeNo",
             sql.NVarChar(100),
@@ -141,7 +173,6 @@ async function createReceipt(receiptData) {
             receiptData.billNo?.trim() || ""
         )
 
-        // Date remains NULL when not provided
         .input(
             "BillDate",
             sql.Date,
